@@ -3252,7 +3252,9 @@
                 title.textContent = album.title || album.key;
                 const meta = document.createElement('div');
                 meta.className = 'private-album-meta';
-                meta.textContent = `${album.count || 0} ${album.count === 1 ? 'item' : 'items'}`;
+                const parts = [`${album.count || 0} ${album.count === 1 ? 'item' : 'items'}`];
+                if (album.shared) parts.push('Shared');
+                meta.textContent = parts.join(' · ');
                 info.append(title, meta);
                 const count = album.count || 0;
                 const button = document.createElement('button');

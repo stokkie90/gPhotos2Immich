@@ -171,7 +171,7 @@ func NeedsRestart(old, new *config.Config) bool {
 	}
 	if old.GoogleUpload.GotohpBinary != new.GoogleUpload.GotohpBinary ||
 		old.GoogleUpload.GotohpConfig != new.GoogleUpload.GotohpConfig ||
-		old.GoogleUpload.WebCookiesFile != new.GoogleUpload.WebCookiesFile ||
+		old.EffectiveWebCookiesFile() != new.EffectiveWebCookiesFile() ||
 		old.GoogleUpload.Threads != new.GoogleUpload.Threads {
 		return true
 	}

@@ -476,7 +476,11 @@ func (s *Service) SaveAccount(ctx context.Context, in AccountInput) (AccountMapp
 		if err := writeCookiesFile(path, cookies); err != nil {
 			return AccountMappingStatus{}, err
 		}
+		acc.WebCookiesFile = path
 		web.Reload()
+		if s.Web != nil && s.Web != web {
+			s.Web.Reload()
+		}
 		s.accountsMu.Lock()
 		delete(s.webChecks, path)
 		s.accountsMu.Unlock()

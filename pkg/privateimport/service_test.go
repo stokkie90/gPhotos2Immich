@@ -121,7 +121,7 @@ func testItems() ([]gphotosweb.MediaItem, map[string]gphotosweb.MediaInfo, map[s
 	return items, infos, downloads
 }
 
-func TestListAlbumsFiltersShared(t *testing.T) {
+func TestListAlbumsIncludesShared(t *testing.T) {
 	service := &Service{Web: &fakeWeb{albums: []gphotosweb.Album{
 		{Key: "a", Title: "Private", Shared: false},
 		{Key: "b", Title: "Shared", Shared: true},
@@ -130,7 +130,7 @@ func TestListAlbumsFiltersShared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(albums) != 1 || albums[0].Key != "a" {
+	if len(albums) != 2 || albums[0].Key != "a" || albums[1].Key != "b" {
 		t.Fatalf("albums = %#v", albums)
 	}
 }

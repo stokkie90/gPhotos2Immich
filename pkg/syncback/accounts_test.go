@@ -623,6 +623,45 @@ func TestSaveAccountStoresCookies(t *testing.T) {
 	}
 }
 
+func TestSaveAccountPersistsCookiesPathWithoutGoogleEmail(t *testing.T) {
+	tmp := t.TempDir()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(tmp); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(wd) }()
+
+	primaryWeb := &fakeWeb{available: false}
+	accountWeb := &fakeWeb{available: true}
+	service := New(Options{
+		Web:            primaryWeb,
+		WebCookiesPath: filepath.Join(tmp, "primary.txt"),
+		WebFactory:     func(string) WebClient { return accountWeb },
+	})
+
+	status, err := service.SaveAccount(context.Background(), AccountInput{
+		ImmichUserID: "368904fd-a02d-4366-959a-0f3cf8782379",
+		Cookies:      " cookie-line ",
+	})
+	if err != nil {
+		t.Fatalf("SaveAccount failed: %v", err)
+	}
+	wantPath := "./data/gphotos-web-cookies-368904fd-a02d-4366-959a-0f3cf8782379.txt"
+	if status.WebCookiesFile != wantPath {
+		t.Fatalf("status.WebCookiesFile = %q, want %q", status.WebCookiesFile, wantPath)
+	}
+	accounts := service.Accounts()
+	if len(accounts) != 1 || accounts[0].WebCookiesFile != wantPath {
+		t.Fatalf("stored accounts = %#v, want WebCookiesFile=%q", accounts, wantPath)
+	}
+	if primaryWeb.reloads != 1 {
+		t.Fatalf("primaryWeb.reloads = %d, want 1", primaryWeb.reloads)
+	}
+}
+
 func TestSaveAccountRejectsBadCookies(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "one.txt")
 	service := New(Options{
