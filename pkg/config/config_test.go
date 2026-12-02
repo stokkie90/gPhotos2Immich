@@ -730,6 +730,53 @@ func TestEffectiveWebCookiesFilePrefersImportAccount(t *testing.T) {
 	}
 }
 
+func TestEffectiveWebCookiesFileFallsBackToOtherAccountsAndDerivedFile(t *testing.T) {
+	cfg := &Config{
+		DefaultImportAccount: "importer",
+		DefaultGoogleAccount: "uploader",
+		Accounts: []AccountMapping{
+			{ID: "importer", ImmichUserID: "u1", ImmichAPIKey: "k1"},
+			{ID: "uploader", ImmichUserID: "u2", GoogleEmail: "up@gmail.com", WebCookiesFile: "/data/uploader.txt"},
+			{ID: "other", ImmichUserID: "u3", WebCookiesFile: "/data/other.txt"},
+		},
+	}
+	if got := cfg.EffectiveWebCookiesFile(); got != "/data/uploader.txt" {
+		t.Fatalf("EffectiveWebCookiesFile() = %q, want default Google account path", got)
+	}
+
+	cfg.Accounts[1].WebCookiesFile = ""
+	if got := cfg.EffectiveWebCookiesFile(); got != "/data/other.txt" {
+		t.Fatalf("EffectiveWebCookiesFile() = %q, want other account path", got)
+	}
+
+	// Simulate an existing config where cookies were saved to the derived per-account
+	// file on disk without recording webCookiesFile in config.json.
+	tmp := t.TempDir()
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(tmp); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = os.Chdir(wd) }()
+
+	derived := "./data/gphotos-web-cookies-u-existing.txt"
+	if err := os.MkdirAll("./data", 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(derived, []byte("cookies\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	cfgDerived := &Config{
+		Accounts: []AccountMapping{{ID: "u-existing", ImmichUserID: "u-existing", ImmichAPIKey: "k1"}},
+	}
+	if got := cfgDerived.EffectiveWebCookiesFile(); got != derived {
+		t.Fatalf("EffectiveWebCookiesFile() = %q, want %q", got, derived)
+	}
+}
+
 func TestValidateSettingsDoesNotRequireConnection(t *testing.T) {
 	empty := &Config{}
 	if err := empty.ValidateSettings(); err != nil {

@@ -191,8 +191,8 @@ func (s *Service) Import(ctx context.Context, req Request, progress func(Summary
 	return summary, nil
 }
 
-// ListAlbums returns private albums only. Shared albums belong to the public
-// scraper and the normal import flow.
+// ListAlbums returns all albums visible to the signed-in Google account,
+// including private albums and invite-only shared albums without a public link.
 func (s *Service) ListAlbums(ctx context.Context) ([]gphotosweb.Album, error) {
 	if s.Web == nil {
 		return nil, fmt.Errorf("private import is not configured")
@@ -201,13 +201,9 @@ func (s *Service) ListAlbums(ctx context.Context) ([]gphotosweb.Album, error) {
 	if err != nil {
 		return nil, err
 	}
-	private := make([]gphotosweb.Album, 0, len(albums))
-	for _, album := range albums {
-		if !album.Shared {
-			private = append(private, album)
-		}
-	}
-	return private, nil
+	result := make([]gphotosweb.Album, len(albums))
+	copy(result, albums)
+	return result, nil
 }
 
 func sanitize(value string) string {

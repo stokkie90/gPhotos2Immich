@@ -248,13 +248,24 @@ func (c *Config) EffectiveGotohpConfig() string {
 	return strings.TrimSpace(c.GoogleUpload.GotohpConfig)
 }
 
-// EffectiveWebCookiesFile returns the browser-session cookies path. An
-// explicit path on the default import account wins, so the connection key and
-// the browser session of the same person stay together.
+// EffectiveWebCookiesFile returns the browser-session cookies path. Account
+// cookies take precedence over the legacy top-level path, preferring the
+// default import account, then the default Google account, then any other
+// account with saved cookies.
 func (c *Config) EffectiveWebCookiesFile() string {
 	if c != nil {
 		if acc, ok := c.defaultImportAccount(); ok {
-			if path := strings.TrimSpace(acc.WebCookiesFile); path != "" {
+			if path := accountCookiesPath(acc); path != "" {
+				return path
+			}
+		}
+		if acc, ok := c.defaultGoogleAccount(); ok {
+			if path := accountCookiesPath(acc); path != "" {
+				return path
+			}
+		}
+		for _, acc := range c.Accounts {
+			if path := accountCookiesPath(acc); path != "" {
 				return path
 			}
 		}
@@ -263,6 +274,20 @@ func (c *Config) EffectiveWebCookiesFile() string {
 		}
 	}
 	return "./data/gphotos-web-cookies.txt"
+}
+
+func accountCookiesPath(acc AccountMapping) string {
+	if path := strings.TrimSpace(acc.WebCookiesFile); path != "" {
+		return path
+	}
+	if strings.TrimSpace(acc.ID) == "" && strings.TrimSpace(acc.GoogleEmail) == "" && strings.TrimSpace(acc.ImmichUserID) == "" {
+		return ""
+	}
+	derived := EffectiveAccountCookiesFile(acc)
+	if info, err := os.Stat(derived); err == nil && info.Size() > 0 {
+		return derived
+	}
+	return ""
 }
 
 // accountMatchesID reports whether wanted names acc by its stable id or by its
